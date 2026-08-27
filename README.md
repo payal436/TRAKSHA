@@ -36,14 +36,14 @@ Frontend
 HTML5
 CSS3
 JavaScript
+
 Backend
 
 Node.js
 Express.js
 Database
 
-MySQL
-Tools
+MySQL Tools
 
 Visual Studio Code
 Git
