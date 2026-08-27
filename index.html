@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Traksha - Pilgrims & Volunteers</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+
+  <!-- Leaflet CSS (added for heatmap section) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.3/dist/leaflet.css" />
+
+  <style>
+    body {
+      font-family: "Poppins", sans-serif;
+      margin: 0;
+      padding: 0;
+      background: linear-gradient(135deg, #dbeafe, #a7f3d0);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* Top Navigation */
+    .topbar {
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+      padding: 15px;
+      background: #1e3a8a;
+      width: 100%;
+    }
+
+    .tab-btn {
+      background: white;
+      border: none;
+      padding: 10px 20px;
+      font-size: 1rem;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      color: #1e3a8a;
+      transition: background 0.3s ease, transform 0.2s ease;
+    }
+
+    .tab-btn.active {
+      background: #3b82f6;
+      color: white;
+    }
+
+    .tab-btn:hover { transform: scale(1.05); }
+
+    /* Sections */
+    .section {
+      flex: 1;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      width: 100%;
+    }
+
+    .section.active { display: flex; }
+
+    h1 {
+      font-size: 2.2rem;
+      margin-bottom: 25px;
+      color: #1e3a8a;
+      text-shadow: 1px 1px 5px rgba(0,0,0,0.1);
+      text-align: center;
+    }
+
+    /* Pilgrims Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+      width: 100%;
+      max-width: 500px;
+    }
+
+    .card {
+      background: linear-gradient(135deg, #ffffff, #f0fdfa);
+      border-radius: 15px;
+      padding: 20px;
+      text-align: center;
+      box-shadow: 0 6px 15px rgba(0,0,0,0.15);
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .card:hover {
+      transform: scale(1.05);
+      box-shadow: 0 10px 20px rgba(0,0,0,0.25);
+    }
+
+    .icon { font-size: 2.5rem; margin-bottom: 10px; }
+    .title { font-size: 1.3rem; font-weight: 600; color: #0f172a; }
+
+    /* Volunteer login/signup */
+    .login-container {
+      background: white;
+      padding: 30px;
+      border-radius: 15px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+      width: 350px;
+      text-align: center;
+    }
+
+    .tab-buttons {
+      display: flex;
+      justify-content: space-around;
+      margin-bottom: 20px;
+    }
+
+    .tab-small {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      background: #e5e7eb;
+      cursor: pointer;
+      font-weight: 600;
+      color: #1f2937;
+      transition: background 0.3s ease;
+      border-radius: 8px;
+      margin: 0 5px;
+    }
+
+    .tab-small.active { background: #3b82f6; color: white; }
+
+    .form { display: none; flex-direction: column; }
+    .form.active { display: flex; }
+
+    input {
+      margin: 10px 0;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      font-size: 1rem;
+    }
+
+    button {
+      margin-top: 15px;
+      padding: 10px;
+      border: none;
+      border-radius: 8px;
+      background: #16a34a;
+      color: white;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: background 0.3s ease;
+    }
+    button:hover { background: #15803d; }
+
+    .note { margin-top: 10px; font-size: 0.85rem; color: #475569; }
+
+    /* Volunteer requests */
+    .requests {
+      background: white;
+      padding: 20px;
+      border-radius: 15px;
+      box-shadow: 0 6px 15px rgba(0,0,0,0.15);
+      width: 100%;
+      max-width: 500px;
+      margin-bottom: 15px;
+    }
+
+    .requests h2 { margin-top: 0; color: #1e293b; }
+
+    .request-item {
+      background: #e0f2fe;
+      margin: 10px 0;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 1rem;
+      color: #0f172a;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .buttons { margin-top: 8px; }
+    .btn {
+      background: #3b82f6;
+      color: white;
+      border: none;
+      padding: 6px 12px;
+      margin: 2px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    .btn:hover { background: #2563eb; }
+    .done { background: #16a34a; }
+    .done:hover { background: #15803d; }
+    .completed { color: #065f46; font-weight: bold; }
+    .location-link { margin-top: 5px; font-size: 0.9rem; color: #2563eb; }
+    .logout-btn { background: #ef4444; margin-top: 10px; }
+    .logout-btn:hover { background: #b91c1c; }
+    .request-photo { max-width:100%; margin-top:10px; border-radius:8px; }
+
+    /* Camera Modal */
+    #cameraModal {
+      display:none; 
+      position:fixed; top:0; left:0; width:100%; height:100%; 
+      background:rgba(0,0,0,0.7); 
+      justify-content:center; 
+      align-items:center; 
+      flex-direction:column; 
+      z-index:1000;
+    }
+
+    #cameraModal video { max-width:80%; border-radius:10px; }
+
+    /* --- Heatmap section styles (new) --- */
+    .heatmap-section {
+      width: 100%;
+      max-width: 900px;
+      margin: 20px auto;
+      padding: 12px;
+      background: rgba(255,255,255,0.92);
+      border-radius: 14px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 10px;
+    }
+
+    #heatmapMap {
+      height: 420px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid #e6eefc;
+    }
+
+    .heat-controls {
+      display:flex;
+      gap:10px;
+      align-items:center;
+      justify-content:space-between;
+    }
+
+    .legend {
+      display:flex;
+      gap:6px;
+      align-items:center;
+      font-size:0.9rem;
+      color:#0f172a;
+    }
+
+    .legend .box {width:18px; height:12px; border-radius:3px; display:inline-block; border:1px solid rgba(0,0,0,0.06)}
+  </style>
+</head>
+<body>
+
+  <!-- Topbar -->
+  <div class="topbar">
+    <button class="tab-btn active" onclick="showSection('pilgrim')">Pilgrims</button>
+    <button class="tab-btn" onclick="showSection('volunteerLogin')">Volunteers</button>
+  </div>
+
+  <!-- Pilgrims Section -->
+  <div class="section active" id="pilgrim">
+    <h1>✨ Welcome to Traksha ✨</h1>
+    <div class="grid">
+      <div class="card" onclick="sendRequest('🍲 Food')"><div class="icon">🍲</div><div class="title">Food</div></div>
+      <div class="card" onclick="sendRequest('💧 Water')"><div class="icon">💧</div><div class="title">Water</div></div>
+      <div class="card" onclick="sendRequest('💊 Medicine')"><div class="icon">💊</div><div class="title">Medicine</div></div>
+      <div class="card" onclick="sendRequest('🚻 Washroom')"><div class="icon">🚻</div><div class="title">Washroom</div></div>
+      <div class="card" onclick="sendLostFoundCamera()"><div class="icon">🧑‍🦱</div><div class="title">Lost & Found</div></div>
+    </div>
+  </div>
+
+  <!-- Volunteer Login/Signup Section -->
+  <div class="section" id="volunteerLogin">
+    <div class="login-container">
+      <h1>Volunteer Access</h1>
+      <div class="tab-buttons">
+        <button class="tab-small active" onclick="showForm('login')">Login</button>
+        <button class="tab-small" onclick="showForm('signup')">Sign Up</button>
+      </div>
+      <form class="form active" id="loginForm" onsubmit="handleLogin(event)">
+        <input type="email" id="loginEmail" placeholder="Email" required>
+        <input type="password" id="loginPassword" placeholder="Password" required>
+        <button type="submit">Login</button>
+      </form>
+      <form class="form" id="signupForm" onsubmit="handleSignup(event)">
+        <input type="text" id="signupName" placeholder="Full Name" required>
+        <input type="email" id="signupEmail" placeholder="Email" required>
+        <input type="password" id="signupPassword" placeholder="Password" required>
+        <button type="submit">Sign Up</button>
+      </form>
+      <p class="note">Only registered volunteers can access the dashboard.</p>
+    </div>
+  </div>
+
+  <!-- Volunteer Dashboard -->
+  <div class="section" id="volunteerDashboard">
+    <h1>Volunteer Dashboard</h1>
+    <div class="requests" id="requestsBox">
+      <h2>Requests Received</h2>
+      <p id="noRequests">No requests yet.</p>
+    </div>
+    <div class="requests" id="volunteersBox">
+    <h2>Registered Volunteers</h2>
+</div>
+    <button class="btn logout-btn" onclick="logout()">Logout</button>
+  </div>
+
+  <!-- NEW: Heatmap Section (Nashik demo) -->
+  <div class="heatmap-section" id="heatmapSection">
+    <div class="heat-controls">
+      <div style="font-weight:600">Nashik — Live Heatmap (Demo)</div>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <div class="legend">
+          <span class="box" style="background: #ff2d2d"></span><span>Red = Crowded</span>
+        </div>
+        <div class="legend">
+          <span class="box" style="background: #ffb020"></span><span>Yellow/Orange = Moderate</span>
+        </div>
+        <button id="toggleHeatBtn" class="btn" style="margin-left:12px; background:#3b82f6">Toggle Heat</button>
+      </div>
+    </div>
+    <div id="heatmapMap"></div>
+    <p style="margin:6px 0 0 0; font-size:0.9rem; color:#475569">Demo data placed around Nashik (for Kumbh demo). Red areas indicate crowded hotspots.</p>
+  </div>
+
+  <!-- Camera Modal for Lost & Found -->
+  <div id="cameraModal">
+    <video id="cameraVideo" autoplay></video>
+    <button id="capturePhotoBtn" class="btn" style="margin-top:10px;">Capture Photo</button>
+    <button id="closeCameraBtn" class="btn" style="margin-top:10px; background:#ef4444;">Cancel</button>
+  </div>
+
+  <!-- Leaflet + heat plugin (added) -->
+  <script src="https://unpkg.com/leaflet@1.9.3/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.heat/dist/leaflet-heat.js"></script>
+
+  <script>
+    // Section switching
+    function showSection(sectionId) {
+      document.querySelectorAll(".section").forEach(sec => sec.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(btn => btn.classList.remove("active"));
+      document.getElementById(sectionId).classList.add("active");
+      event.target.classList.add("active");
+
+      if(sectionId === "volunteerLogin") {
+        const loggedInEmail = localStorage.getItem("loggedInVolunteer");
+        if(loggedInEmail) {
+          const volunteer = JSON.parse(localStorage.getItem(loggedInEmail));
+          document.getElementById("volunteerLogin").classList.remove("active");
+          document.getElementById("volunteerDashboard").classList.add("active");
+          alert("✅ Already logged in as " + volunteer.name);
+        }
+      }
+    }
+
+    function showForm(formId) {
+      document.querySelectorAll(".form").forEach(f => f.classList.remove("active"));
+      document.querySelectorAll(".tab-small").forEach(b => b.classList.remove("active"));
+      document.getElementById(formId + "Form").classList.add("active");
+      event.target.classList.add("active");
+    }
+
+    async function handleSignup(event) {
+    event.preventDefault();
+
+    const name = document.getElementById("signupName").value;
+    const email = document.getElementById("signupEmail").value;
+    const password = document.getElementById("signupPassword").value;
+
+    try {
+        const response = await fetch("http://localhost:3000/signup", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                name: name,
+                email: email,
+                password: password,
+                phone: ""
+            })
+        });
+
+        const data = await response.json();
+
+        alert(data.message);
+
+        if (data.success) {
+            showForm("login");
+
+            document.getElementById("signupName").value = "";
+            document.getElementById("signupEmail").value = "";
+            document.getElementById("signupPassword").value = "";
+        }
+
+    } catch (error) {
+        console.error(error);
+        alert("Cannot connect to the server.");
+    }
+}
+    async function handleLogin(event) {
+    event.preventDefault();
+
+    const email = document.getElementById("loginEmail").value;
+    const password = document.getElementById("loginPassword").value;
+
+    try {
+        const response = await fetch("http://localhost:3000/login", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                email: email,
+                password: password
+            })
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+
+            localStorage.setItem("loggedInVolunteer", data.volunteer.email);
+
+            document.getElementById("volunteerLogin").classList.remove("active");
+            document.getElementById("volunteerDashboard").classList.add("active");
+
+            alert("✅ Login Successful! Welcome " + data.volunteer.name);
+
+loadRequests();
+loadVolunteers();
+        } else {
+
+            alert(data.message);
+
+        }
+
+    } catch (error) {
+
+        console.log(error);
+        alert("Cannot connect to the server.");
+
+    }
+}
+
+    function logout() {
+      localStorage.removeItem("loggedInVolunteer");
+      alert("⚠ You have been logged out.");
+      showSection('volunteerLogin');
+      showForm('login');
+    }
+
+    // Pilgrim requests
+    function sendRequest(service) {
+      if(navigator.geolocation){
+        navigator.geolocation.getCurrentPosition(p=>addRequest(service,p.coords.latitude,p.coords.longitude),
+        ()=>addRequest(service,null,null));
+      } else addRequest(service,null,null);
+    }
+
+    async function addRequest(service, lat, lon, photo = null) {
+
+    const box = document.getElementById("requestsBox");
+    const noReq = document.getElementById("noRequests");
+
+    if (noReq) noReq.style.display = "none";
+
+    const volunteerEmail = localStorage.getItem("loggedInVolunteer") || "Pending";
+
+    // Location text for database
+    const location = (lat && lon)
+        ? `${lat},${lon}`
+        : "Location not available";
+
+    // Save request in MySQL
+    // Save request in MySQL
+let requestId = null;
+
+try {
+
+    const response = await fetch("http://localhost:3000/request", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            user_name: volunteerEmail,
+            service: service,
+            location: location
+        })
+    });
+
+    const data = await response.json();
+
+    requestId = data.requestId;
+
+} catch (err) {
+    console.log(err);
+}
+    let item = document.createElement("div");
+    item.className = "request-item";
+    item.setAttribute("data-id", requestId);
+
+    let locationInfo = (lat && lon)
+        ? `<a class="location-link" target="_blank" href="https://www.google.com/maps?q=${lat},${lon}">📍 View Location</a>`
+        : `<p style="color:red;">⚠ Location not available</p>`;
+
+    let photoHtml = photo
+        ? `<img src="${photo}" class="request-photo"/>`
+        : "";
+
+    item.innerHTML = `
+        <span>${service} request received - Volunteer: ${volunteerEmail}</span>
+        ${locationInfo}
+        ${photoHtml}
+        <div class="buttons">
+            <button class="btn" onclick="acceptRequest(this)">Accept</button>
+        </div>
+    `;
+
+    box.appendChild(item);
+
+    alert(service + " request sent successfully ✅");
+}
+
+   async function acceptRequest(button) {
+
+    let parent = button.closest(".request-item");
+
+    const id = parent.dataset.id;
+
+    // Logged-in volunteer email
+    const volunteer = localStorage.getItem("loggedInVolunteer");
+
+    try {
+
+        const response = await fetch(`http://localhost:3000/accept/${id}`, {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                volunteer: volunteer
+            })
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+
+            // Update request text
+            parent.querySelector("span").innerHTML +=
+                `<br><b>Accepted By:</b> ${volunteer}`;
+
+            // Remove Accept button
+            button.remove();
+
+            // Add Mark Done button
+            let doneBtn = document.createElement("button");
+            doneBtn.className = "btn done";
+            doneBtn.innerText = "Mark Done";
+
+            doneBtn.onclick = function () {
+                markDone(doneBtn);
+            };
+
+            parent.querySelector(".buttons").appendChild(doneBtn);
+
+            alert("✅ Request Accepted");
+
+        } else {
+
+            alert("Unable to accept request.");
+
+        }
+
+    } catch (error) {
+
+        console.log(error);
+        alert("Server Error");
+
+    }
+
+}
+    
+
+async function markDone(button) {
+
+    let parent = button.closest(".request-item");
+
+    const id = parent.getAttribute("data-id");
+
+    try {
+
+        const response = await fetch("http://localhost:3000/complete/" + id, {
+            method: "PUT"
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+
+            parent.innerHTML =
+                `<span class="completed">✔ Order Completed 🎉</span>`;
+
+            alert("Request Completed Successfully!");
+
+        } else {
+
+            alert("Unable to update request.");
+
+        }
+
+    } catch (error) {
+
+        console.log(error);
+        alert("Server Error");
+
+    }
+
+}
+    // Lost & Found camera
+    function sendLostFoundCamera(){
+      if(!navigator.geolocation) { alert("⚠ Geolocation not supported"); return; }
+      navigator.geolocation.getCurrentPosition(p=>openCamera(p.coords.latitude,p.coords.longitude),
+      ()=>openCamera(null,null));
+    }
+
+    function openCamera(lat,lon){
+      const modal = document.getElementById('cameraModal');
+      const video = document.getElementById('cameraVideo');
+      const captureBtn = document.getElementById('capturePhotoBtn');
+      const closeBtn = document.getElementById('closeCameraBtn');
+      modal.style.display='flex';
+
+      navigator.mediaDevices.getUserMedia({video:true})
+        .then(stream=>{
+          video.srcObject=stream;
+          captureBtn.onclick=()=>{
+            const canvas=document.createElement('canvas');
+            canvas.width=video.videoWidth; canvas.height=video.videoHeight;
+            canvas.getContext('2d').drawImage(video,0,0);
+            const photo = canvas.toDataURL('image/png');
+            addRequest("Lost & Found",lat,lon,photo);
+            stream.getTracks().forEach(track=>track.stop());
+            modal.style.display='none';
+          };
+          closeBtn.onclick=()=>{
+            stream.getTracks().forEach(track=>track.stop());
+            modal.style.display='none';
+          };
+        })
+        .catch(err=>{ alert("⚠ Unable to access camera: "+err); modal.style.display='none'; });
+    }
+
+    /* ---------- Heatmap script (Nashik demo) ---------- */
+    // Initialize Leaflet heatmap for Nashik demo
+    (function initHeatmapDemo(){
+      // Nashik center
+      const nashikCenter = [20.0110, 73.7903]; // approximate Nashik coordinates
+
+      // Create map in the heatmap container
+      const heatmapMap = L.map('heatmapMap', { center: nashikCenter, zoom: 13, zoomControl: true });
+      // Add tile layer
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap contributors'
+      }).addTo(heatmapMap);
+
+      // Demo heat points around Nashik with intensity values (0..1)
+      // Higher intensity -> more crowded. We'll use values so red = crowded, yellow = medium.
+      const demoPoints = [
+        // crowded cluster (red)
+        [20.0145, 73.7890, 0.95],
+        [20.0138, 73.7912, 0.9],
+        [20.0120, 73.7885, 0.92],
+        [20.0155, 73.7925, 0.88],
+        // medium cluster (yellow/orange)
+        [20.0050, 73.7850, 0.55],
+        [20.0075, 73.7930, 0.48],
+        [20.0180, 73.7960, 0.6],
+        // light areas
+        [20.0200, 73.8000, 0.25],
+        [20.0025, 73.7750, 0.2],
+        [20.0100, 73.7700, 0.15]
+      ];
+
+      // Create heat layer
+      // Using gradient option so low -> yellow-ish, mid -> orange, high -> red
+      const heat = L.heatLayer(demoPoints, {
+        radius: 30,
+        blur: 25,
+        maxZoom: 17,
+        max: 1.0,
+        // custom gradient: number 0..1 -> color
+        gradient: {
+          0.0: '#ffb020',  // warm yellow/orange for low
+          0.4: '#ff9900',
+          0.7: '#ff2d2d'   // vivid red for high
+        }
+      }).addTo(heatmapMap);
+
+      // Add simple circle markers at demo points for clarity (optional)
+      const markerGroup = L.layerGroup().addTo(heatmapMap);
+      demoPoints.forEach(p=>{
+        const lat = p[0], lon = p[1], val = p[2];
+        // choose marker color based on intensity
+        let color = '#ffb020'; // yellow default
+        if(val >= 0.8) color = '#ff2d2d'; // red for crowded
+        else if(val >= 0.5) color = '#ff9900'; // orange-ish
+        const circle = L.circleMarker([lat, lon], {
+          radius: 8,
+          fillColor: color,
+          color: '#fff',
+          weight: 1,
+          fillOpacity: 0.9
+        }).bindPopup(`<strong>Demo point</strong><br>Intensity: ${Math.round(val*100)}%`);
+        markerGroup.addLayer(circle);
+      });
+
+      // Toggle button handling
+      document.getElementById('toggleHeatBtn').addEventListener('click', function(){
+        if(heatmapMap.hasLayer(heat)){
+          heatmapMap.removeLayer(heat);
+          heatmapMap.removeLayer(markerGroup);
+          this.innerText = 'Show Heat';
+        } else {
+          heatmapMap.addLayer(heat);
+          heatmapMap.addLayer(markerGroup);
+          this.innerText = 'Hide Heat';
+        }
+      });
+
+      // fit bounds to demo points
+      const latlngs = demoPoints.map(p => [p[0], p[1]]);
+      heatmapMap.fitBounds(latlngs, { padding: [40,40] });
+
+    })();
+    /* ---------- End heatmap script ---------- */
+
+  </script>
+
+  <!-- ========== Smart Alerts & Volunteer Filter (injected, runtime only) ========== -->
+  <script>
+  /* ---------- Smart Alerts & Volunteer Filter (inject-only) ----------
+     Wraps the existing addRequest() function at runtime, enhances request items,
+     injects a filter toolbar and uses updated color palette:
+       Emergency red:  #ff2d2d
+       Important orange: #ffb020
+       Normal green:  #10b981
+  -------------------------------------------------------------------- */
+
+  (function() {
+    if (typeof addRequest !== 'function') {
+      console.warn('Smart alerts: original addRequest() not found — aborting enhancement.');
+      return;
+    }
+
+    // New color palette and mapping
+    const PRIORITY_MAP = {
+      'medicine': { key: 'emergency', color: '#ff2d2d', label: 'Emergency' },
+      'lost & found': { key: 'important', color: '#ffb020', label: 'Important' },
+      'washroom': { key: 'important', color: '#ffb020', label: 'Important' },
+      'food': { key: 'normal', color: '#10b981', label: 'Normal' },
+      'water': { key: 'normal', color: '#10b981', label: 'Normal' }
+    };
+
+    function normalizeServiceName(service) {
+      if(!service) return '';
+      return service.replace(/[^\p{L}\p{N}\s&-]/gu, '').trim().toLowerCase();
+    }
+
+    function mapServiceToPriority(service) {
+      const s = normalizeServiceName(service);
+      if (s.includes('medic') || s.includes('medicine') || s.includes('emerg')) return PRIORITY_MAP['medicine'];
+      if (s.includes('lost') || s.includes('child') || s.includes('found')) return PRIORITY_MAP['lost & found'] || {key:'important', color:'#ffb020', label:'Important'};
+      if (s.includes('wash') || s.includes('washroom') || s.includes('toilet')) return PRIORITY_MAP['washroom'] || {key:'important', color:'#ffb020', label:'Important'};
+      if (s.includes('food')) return PRIORITY_MAP['food'];
+      if (s.includes('water')) return PRIORITY_MAP['water'];
+      return { key:'normal', color:'#10b981', label:'Normal' };
+    }
+
+    function playBeep(priorityKey) {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'sine';
+        if (priorityKey === 'emergency') o.frequency.value = 880;
+        else if (priorityKey === 'important') o.frequency.value = 660;
+        else o.frequency.value = 440;
+        g.gain.value = 0.0001;
+        o.connect(g);
+        g.connect(ctx.destination);
+        g.gain.exponentialRampToValueAtTime(0.2, ctx.currentTime + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.00001, ctx.currentTime + 0.5);
+        o.start(ctx.currentTime);
+        o.stop(ctx.currentTime + 0.55);
+      } catch (e) {
+        console.warn('Beep failed', e);
+      }
+    }
+
+    function maybeNotify(title, body) {
+      if (!('Notification' in window)) return;
+      if (Notification.permission === 'granted') {
+        new Notification(title, { body });
+      } else if (Notification.permission !== 'denied') {
+        Notification.requestPermission().then(p => { if (p === 'granted') new Notification(title, { body }); });
+      }
+    }
+
+    function injectFilterToolbar() {
+      if (document.getElementById('trakshaFilterToolbar')) return;
+      const toolbar = document.createElement('div');
+      toolbar.id = 'trakshaFilterToolbar';
+      Object.assign(toolbar.style, {
+        position: 'fixed', right: '18px', top: '120px', zIndex: 1200,
+        background: 'rgba(255,255,255,0.95)', padding: '8px', borderRadius: '10px',
+        boxShadow: '0 8px 24px rgba(2,6,23,0.12)', display: 'flex', gap: '6px',
+        alignItems: 'center', border: '1px solid rgba(0,0,0,0.06)', fontFamily: 'Poppins, sans-serif'
+      });
+
+      const title = document.createElement('div');
+      title.innerText = 'Filter:';
+      title.style.fontWeight = 700; title.style.fontSize = '0.9rem'; title.style.marginRight = '6px';
+      toolbar.appendChild(title);
+
+      function makeBtn(id, label, bg) {
+        const b = document.createElement('button');
+        b.id = id; b.innerText = label;
+        Object.assign(b.style, {
+          padding: '6px 9px', borderRadius: '8px', border: 'none', cursor: 'pointer',
+          background: bg, color: '#fff', fontWeight: 600, fontSize: '0.85rem'
+        });
+        return b;
+      }
+
+      const allBtn = makeBtn('filter_all', 'All', '#374151');
+      const emergencyBtn = makeBtn('filter_emergency', 'Emergency', '#ff2d2d');
+      const importantBtn = makeBtn('filter_important', 'Important', '#ffb020');
+      const normalBtn = makeBtn('filter_normal', 'Normal', '#10b981');
+
+      toolbar.appendChild(allBtn); toolbar.appendChild(emergencyBtn); toolbar.appendChild(importantBtn); toolbar.appendChild(normalBtn);
+      document.body.appendChild(toolbar);
+
+      function applyFilter(key) {
+        const list = document.querySelectorAll('#requestsBox .request-item');
+        list.forEach(item => {
+          const p = item.dataset && item.dataset.priority ? item.dataset.priority : '';
+          if (!key || key === 'all') item.style.display = '';
+          else item.style.display = (p === key) ? '' : 'none';
+        });
+      }
+
+      allBtn.addEventListener('click', () => applyFilter('all'));
+      emergencyBtn.addEventListener('click', () => applyFilter('emergency'));
+      importantBtn.addEventListener('click', () => applyFilter('important'));
+      normalBtn.addEventListener('click', () => applyFilter('normal'));
+    }
+
+    function enhanceRequestElement(el, service) {
+      if (!el) return;
+      const mapped = mapServiceToPriority(service);
+      const priorityKey = mapped.key || 'normal';
+      const color = mapped.color || '#10b981';
+      const label = mapped.label || 'Normal';
+
+      try { el.dataset.priority = priorityKey; el.dataset.service = normalizeServiceName(service); } catch(e){}
+
+      const badge = document.createElement('div');
+      badge.innerText = label;
+      Object.assign(badge.style, {
+        background: color, color: '#fff', fontSize: '0.8rem', padding: '4px 7px',
+        borderRadius: '8px', fontWeight: 700, position: 'relative', display: 'inline-block', marginBottom: '6px'
+      });
+      el.insertBefore(badge, el.firstChild);
+
+      if (priorityKey === 'emergency' || priorityKey === 'important') {
+        playBeep(priorityKey);
+        el.style.boxShadow = '0 8px 30px rgba(255, 99, 71, 0.12)';
+        maybeNotify(`${label} alert`, `${service} — check requests list`);
+      }
+    }
+
+    const originalAddRequest = addRequest.bind(window);
+    window.addRequest = function(service, lat, lon, photo) {
+      originalAddRequest(service, lat, lon, photo);
+      try {
+        const box = document.getElementById('requestsBox');
+        if (!box) return;
+        const children = box.querySelectorAll('.request-item');
+        if (!children || children.length === 0) return;
+        const newItem = children[children.length - 1];
+        enhanceRequestElement(newItem, service);
+      } catch (e) {
+        console.error('Smart alerts: enhancement failed', e);
+      }
+    };
+
+    function enhanceExistingRequests() {
+      const items = document.querySelectorAll('#requestsBox .request-item');
+      items.forEach(it => {
+        if (!it.dataset || !it.dataset.priority) {
+          const span = it.querySelector('span');
+          const sv = span ? span.innerText.split(' request')[0] : (it.innerText || '');
+          enhanceRequestElement(it, sv);
+        }
+      });
+    }
+
+    injectFilterToolbar();
+    enhanceExistingRequests(); 
+
+    const box = document.getElementById('requestsBox');
+    if (box) {
+      const mo = new MutationObserver(muts => {
+        muts.forEach(m => {
+          m.addedNodes.forEach(node => {
+            if (node.nodeType === 1 && node.classList && node.classList.contains('request-item')) {
+              const span = node.querySelector('span');
+              const sv = span ? span.innerText.split(' request')[0] : (node.innerText || '');
+              if (!node.dataset || !node.dataset.priority) enhanceRequestElement(node, sv);
+            }
+          });
+        });
+      });
+      mo.observe(box, { childList: true });
+    }
+
+    // removed floating legend per request (no DOM insertion here)
+
+    window.trakshaSetFilter = function(key) {
+      const btn = document.getElementById('filter_' + key);
+      if (btn) btn.click();
+    };
+
+    console.info('Smart alerts & filter injected with updated colors (runtime). Floating legend removed.');
+  })();
+  async function loadRequests() {
+
+    try {
+
+        const response = await fetch("http://localhost:3000/requests");
+
+        const requests = await response.json();
+
+        const box = document.getElementById("requestsBox");
+
+        box.innerHTML = "<h2>Requests Received</h2>";
+
+        if (requests.length === 0) {
+
+            box.innerHTML += "<p>No requests yet.</p>";
+
+            return;
+        }
+
+        requests.forEach(req => {
+
+    box.innerHTML += `
+<div class="request-item" data-id="${req.id}">
+    <span><b>${req.service}</b></span><br>
+    👤 ${req.user_name}<br>
+    📍 ${req.location}<br>
+    Status: <b>${req.status}</b>
+
+    <div class="buttons">
+
+        ${
+            req.status === "Pending"
+            ? `<button class="btn" onclick="acceptRequest(this)">Accept</button>`
+            : req.status === "Accepted"
+            ? `<button class="btn done" onclick="markDone(this)">Mark Done</button>`
+            : `<span class="completed">✔ Order Completed 🎉</span>`
+        }
+
+    </div>
+</div>
+`;
+
+        });
+
+    } catch (error) {
+
+        console.log(error);
+
+    }
+
+}
+async function loadVolunteers() {
+
+    try {
+
+        const response = await fetch("http://localhost:3000/volunteers");
+        const volunteers = await response.json();
+
+        const box = document.getElementById("volunteersBox");
+
+        box.innerHTML = "<h2>Registered Volunteers</h2>";
+
+        if (volunteers.length === 0) {
+            box.innerHTML += "<p>No volunteers found.</p>";
+            return;
+        }
+
+        volunteers.forEach(v => {
+
+            box.innerHTML += `
+                <div class="request-item">
+                    <b>${v.name}</b><br>
+                    ${v.email}<br>
+                    ${v.phone || "No Phone"}
+                </div>
+            `;
+
+        });
+
+    } catch (error) {
+
+        console.log(error);
+
+    }
+
+}
+  </script>
+  <!-- ========== End injected script ========== -->
+
+</body>
+</html>
+
+
+
+
+
